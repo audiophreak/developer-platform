@@ -17,6 +17,7 @@ from .paths import find_platform_root
 from .profiles import DEFAULT_PROFILE, Profile, get_profile, native_requirement
 from .sources import ResolvedTemplate, release_version, resolve_template
 from .validation import ensure_options_available, parse_options, validate_destination_name
+from .workspace import create_workspace, release_empty_workspace, resolve_workspace
 
 
 @dataclass(frozen=True)
@@ -32,15 +33,17 @@ class NewRequest:
     native_template: str | None = None  # the native iOS layer's checkout or origin (profile native-ios only)
     native_template_ref: str | None = None
     native_options: tuple[str, ...] = ()  # raw NAME=VALUE strings from --native-set
+    workspace: bool = False  # managed layout: OUTPUT_DIR/NAME is the project workspace, the app goes to NAME/repo
 
 
 @dataclass(frozen=True)
 class NewResult:
-    destination: Path
+    destination: Path  # the application's repository root (OUTPUT_DIR/NAME, or OUTPUT_DIR/NAME/repo)
     dry_run: bool
     template: ResolvedTemplate
     warnings: tuple[str, ...]
     native: ResolvedTemplate | None = None
+    workspace: Path | None = None  # the project workspace (OUTPUT_DIR/NAME) in the managed layout
 
 
 def apply_profile_options(profile: Profile, options: dict[str, object]) -> dict[str, object]:
@@ -105,17 +108,23 @@ def generate_project(
     if native_spec is None and (request.native_template or request.native_template_ref or request.native_options):
         raise UsageError(f"Profile {profile.id!r} has no native layer; --native-* options apply to the native-ios profile.")
     native_options = parse_options(native_spec, request.native_options) if native_spec else {}
-    destination = resolve_destination(name, request.output_dir, root)
+    workspace: Path | None = None
+    if request.workspace:
+        workspace, destination = resolve_workspace(name, request.output_dir)
+        _ensure_outside(workspace, root, "the developer-platform checkout")
+    else:
+        destination = resolve_destination(name, request.output_dir, root)
+    outermost = workspace or destination  # everything devkit creates is at or below this path
 
     template = resolve_template(spec, request.template, request.template_ref)
     if template.local_root is not None:
-        _ensure_outside(destination, template.local_root, "the template checkout")
+        _ensure_outside(outermost, template.local_root, "the template checkout")
     ensure_options_available(spec, options, template)
     native = None
     if native_spec is not None:
         native = resolve_template(native_spec, request.native_template, request.native_template_ref)
         if native.local_root is not None:
-            _ensure_outside(destination, native.local_root, "the native template checkout")
+            _ensure_outside(outermost, native.local_root, "the native template checkout")
         ensure_options_available(native_spec, native_options, native)
         check_pair(template, native)
     if on_resolved is not None:
@@ -133,6 +142,43 @@ def generate_project(
         raise OperationError(f"{staging} exists from an earlier failed run. Inspect it, remove it yourself, and retry.")
     target = staging if staging is not None else destination
 
+    # The managed layout creates the workspace directory itself (never its parents) just before generating. If
+    # generation then fails, it is removed again only when it is empty; partial output is always kept.
+    created_workspace = False
+    if workspace is not None and not request.dry_run:
+        create_workspace(workspace)
+        created_workspace = True
+    try:
+        _render(profile.id, template, target, destination, data, request.dry_run, options)
+        if native is not None and native_spec is not None:
+            apply_native_layer(
+                native_spec, native, target if not request.dry_run else destination, name, native_options,
+                pretend=request.dry_run, leftover=staging,
+            )  # fmt: skip
+            if staging is not None:
+                if os.path.lexists(destination):
+                    raise OperationError(f"{destination} appeared while generating; the finished project is at {staging}.")
+                os.rename(staging, destination)
+    except BaseException:
+        if created_workspace:
+            release_empty_workspace(workspace)  # type: ignore[arg-type]
+        raise
+
+    return NewResult(
+        destination=destination,
+        dry_run=request.dry_run,
+        template=template,
+        warnings=template.warnings + (native.warnings if native else ()),
+        native=native,
+        workspace=workspace,
+    )
+
+
+def _render(
+    profile_id: str, template: ResolvedTemplate, target: Path, destination: Path, data: dict[str, object], dry_run: bool,
+    options: dict[str, object],
+) -> None:  # fmt: skip
+    """Render the web layer into `target` (the destination, or the native profile's staging directory)."""
     try:
         with warnings.catch_warnings():
             # Reported once, more clearly, in `template.warnings`.
@@ -145,7 +191,7 @@ def generate_project(
                 settings=Settings(),  # ignore any user-level Copier settings
                 defaults=True,
                 overwrite=False,
-                pretend=request.dry_run,
+                pretend=dry_run,
                 unsafe=False,
                 quiet=False,
                 cleanup_on_error=True,
@@ -153,30 +199,12 @@ def generate_project(
     except ValueError as exc:
         if str(exc).startswith("Validation error for question"):
             raise UsageError(str(exc)) from exc
-        raise _generation_failed(profile.id, exc, destination) from exc
+        raise _generation_failed(profile_id, exc, destination) from exc
     except Exception as exc:  # Copier raises many error types; report them uniformly.
-        raise _generation_failed(profile.id, exc, destination) from exc
+        raise _generation_failed(profile_id, exc, destination) from exc
 
-    if not request.dry_run:
+    if not dry_run:
         verify_options_recorded(target, options)
-
-    if native is not None and native_spec is not None:
-        apply_native_layer(
-            native_spec, native, target if not request.dry_run else destination, name, native_options,
-            pretend=request.dry_run, leftover=staging,
-        )  # fmt: skip
-        if staging is not None:
-            if os.path.lexists(destination):
-                raise OperationError(f"{destination} appeared while generating; the finished project is at {staging}.")
-            os.rename(staging, destination)
-
-    return NewResult(
-        destination=destination,
-        dry_run=request.dry_run,
-        template=template,
-        warnings=template.warnings + (native.warnings if native else ()),
-        native=native,
-    )
 
 
 def check_pair(web: ResolvedTemplate, native: ResolvedTemplate) -> None:

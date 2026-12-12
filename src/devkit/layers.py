@@ -21,6 +21,7 @@ from .profiles import NATIVE_TEMPLATE, PROFILES, Version, get_profile, native_re
 from .sources import ResolvedTemplate, format_tag, list_release_tags, parse_release_tag, resolve_template
 from .upgrade import ANSWERS_FILE, NATIVE_ANSWERS_FILE, _clean_repository, _installed_release, read_answers
 from .validation import ensure_options_available, parse_options
+from .workspace import repository_hint
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ def add_native_layer(request: AddNativeRequest) -> ResolvedTemplate:
         raise OperationError(f"Project directory does not exist: {project}")
     web_path = project / ANSWERS_FILE
     if not web_path.is_file():
-        raise OperationError(f"{project} has no {ANSWERS_FILE}: it was not generated from web-core-template.")
+        raise OperationError(f"{project} has no {ANSWERS_FILE}: it was not generated from web-core-template.{repository_hint(project)}")
     if (project / NATIVE_ANSWERS_FILE).is_file() or (project / "ios").exists():
         raise OperationError(f"{project} already has an ios/ directory or a native layer; nothing was changed.")
     answers = read_answers(web_path.read_text(encoding="utf-8"))

@@ -31,6 +31,7 @@ from .gitutil import git, redact
 from .profiles import DEFAULT_PROFILE, NATIVE_TEMPLATE, Version, get_profile, native_requirement
 from .sources import ResolvedTemplate, format_tag, list_release_tags, parse_release_tag
 from .validation import ensure_options_available, parse_options
+from .workspace import repository_hint
 
 ANSWERS_FILE = ".copier-answers.yml"
 NATIVE_ANSWERS_FILE = NATIVE_TEMPLATE.answers_file
@@ -192,7 +193,7 @@ def plan_upgrade(request: UpgradeRequest) -> UpgradePlan:
         raise OperationError(f"Project directory does not exist: {project}")
     answers_path = project / answers_name
     if not answers_path.is_file():
-        raise OperationError(f"{project} has no {answers_name}: it was not generated from a Copier template.")
+        raise OperationError(f"{project} has no {answers_name}: it was not generated from a Copier template.{repository_hint(project)}")
     answers = read_answers(answers_path.read_text(encoding="utf-8"))
     source, commit = answers.get("_src_path"), answers.get("_commit")
     if not source or not commit:

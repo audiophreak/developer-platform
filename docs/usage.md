@@ -42,6 +42,8 @@ repositories"); `devkit` never handles credentials itself.
 | `--profile web-core`      | The default. `full-stack` and `native-ios` are available too; see `native-ios.md`. |
 | `--dry-run`               | Prints what would be created and writes nothing.                     |
 
+| `--workspace`             | **Managed layout:** `OUTPUT_DIR/NAME` becomes a project workspace and the application is generated into `OUTPUT_DIR/NAME/repo/`, the only Git repository in it. See "Project workspaces" below. Default: the legacy layout (`OUTPUT_DIR/NAME` is the repository). |
+
 Exit codes: `0` success, `1` generation or a check failed (destination exists, template
 unavailable, template rendering failed), `2` rejected input (invalid answer, unknown option,
 unsupported release, reserved profile, unsafe name).
@@ -61,6 +63,46 @@ npm run check
 ```
 
 `devkit new` does not run git, npm or `gh`, and does not create a GitHub repository.
+
+## Project workspaces (`--workspace`)
+
+The recommended layout for new projects keeps the application's repository and the project's non-versioned
+material together, one directory per project (the full standard: [workspace-standard.md](workspace-standard.md)):
+
+```bash
+uv run devkit new my-app --workspace --output-dir ~/Developer --dry-run   # names both paths, creates nothing
+uv run devkit new my-app --workspace --output-dir ~/Developer
+uv run devkit new my-app --workspace --profile native-ios --set database=postgres --output-dir "/Volumes/Work Disk/Projects"
+```
+
+This creates exactly two directories, `~/Developer/my-app/` (the project workspace) and `~/Developer/my-app/repo/`
+(the application, with its `.copier-answers.yml` and, for `native-ios`, `ios/` and `.copier-answers.ios.yml`). Nothing
+else is created: add `private/`, `state/`, `artifacts/` or `cache/` beside `repo/` when the project needs them; they
+are never committed. Then:
+
+```bash
+cd ~/Developer/my-app/repo
+git init && git add -A && git commit -m "chore: initial commit"
+npm ci && npm run check
+```
+
+| Command                 | Path to pass                       |
+| ----------------------- | ---------------------------------- |
+| `devkit new --workspace` | `--output-dir` = the directory that will contain the workspace |
+| `git`, `npm`            | run inside `<workspace>/repo`      |
+| `devkit upgrade`        | `<workspace>/repo`                 |
+| `devkit status`         | `<workspace>/repo`                 |
+| `devkit native add`     | `<workspace>/repo`                 |
+
+Passing the workspace itself to `upgrade`, `status` or `native add` is refused (exit 1) with a message naming
+`<workspace>/repo`. Existing projects in the legacy layout keep working unchanged and are never moved.
+
+Additional refusals in this mode, before anything is created: `OUTPUT_DIR/NAME` exists in any form (directory,
+empty directory, file or symlink), and `OUTPUT_DIR` (after resolving symlinks) is inside a Git repository, a
+generated project or another project workspace, so a workspace is never nested in another project. Paths with
+spaces and output directories on other volumes work. If generation fails, Copier removes `repo/` and devkit removes
+the workspace directory it created only if it is empty; a native staging directory stays inside the workspace for
+inspection.
 
 ## Optional features
 
@@ -252,5 +294,7 @@ deletes, `git clean`, `git reset --hard` or forced pushes.
 | `outside the range this devkit supports`             | Pick a supported release or upgrade devkit.                      |
 | `warning: ... no commits` / `uncommitted changes` (local mode) | The project records a throwaway commit; commit and tag the template for upgradable projects. |
 | `Destination already exists`                         | Pick another name or `--output-dir`; `devkit` will not overwrite. |
+| `... must not be nested` (`--workspace`)             | The output directory is inside a repository, a generated project or another workspace; choose one outside it. |
+| `looks like a project workspace`                     | Pass `<workspace>/repo` to `upgrade`, `status` and `native add`. |
 | `Destination repository is dirty` during `copier update` | Commit or stash your changes in the project and retry.       |
 | `doctor` reports `node ... generated projects pin 26.x` | Select Node 26 (`fnm use` / `nvm use`) before generating or running checks. |

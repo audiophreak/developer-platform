@@ -2,10 +2,32 @@
 
 devkit versions are git tags (`vMAJOR.MINOR.PATCH`), independent of template versions.
 
-## Unreleased
+## 0.9.0
 
-Repository and documentation changes for public distribution. No change to the CLI, profiles, supported ranges,
-contract snapshots or behaviour.
+A new, additive CLI option, and the repository's preparation for public distribution. No change to profiles,
+supported ranges (web `>=0.1.0,<0.8.0`, native `>=0.1.0,<0.2.0`, native 0.1.x with web `>=0.7.0,<0.8.0`), contract
+snapshots or the default behaviour of any command. Released together with web-core-template 0.7.2 and
+native-ios-template 0.1.2, whose generated projects carry the workspace rules.
+
+- **`devkit new --workspace`**: the managed project-workspace layout. `OUTPUT_DIR/NAME/` becomes the project
+  workspace and the application is generated into `OUTPUT_DIR/NAME/repo/`, the only Git repository in it (all layers,
+  answers files and provenance included). devkit creates only those two directories. Refuses an existing
+  `OUTPUT_DIR/NAME` of any kind and an output directory inside a Git repository, a generated project or another
+  workspace (after resolving symlinks). `--dry-run` names both paths and creates nothing. On failure the workspace
+  directory created in that run is removed only if empty; partial output and the native staging directory are kept.
+  Without `--workspace` nothing changes.
+- `upgrade`, `status` and `native add` keep taking the repository root; given a workspace they refuse, as before,
+  and now name `<workspace>/repo`.
+- The "Next steps" `cd` path is shell-quoted, so a path with spaces can be pasted (paths without special characters
+  print exactly as before).
+- `docs/workspace-standard.md`: the authoritative workspace and artifact-lifecycle standard, with enforcement levels
+  and the exception procedure; `docs/agent-instructions.md`: the agent instruction hierarchy (global, repository,
+  layer; the stricter rule applies). `AGENTS.md` states that it supplements global agent instructions. `README.md`, `AGENTS.md`,
+  `docs/usage.md`, `docs/architecture.md` and `docs/native-ios.md` describe the managed layout.
+- Version metadata 0.9.0 (`pyproject.toml`, `src/devkit/__init__.py`, the version line of `uv.lock`, the test
+  assertions that pin it).
+
+Repository and documentation changes for public distribution (no behaviour change):
 
 - Added `LICENSE` (MIT), `SECURITY.md` (private vulnerability reporting, security posture) and `CONTRIBUTING.md`.
 - `docs/NEXT_SESSION.md`: the handoff uses repository-relative paths, no longer names the private reference
