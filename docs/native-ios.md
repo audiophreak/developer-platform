@@ -36,6 +36,10 @@ compares with the web project's own `openapi/openapi.json`.
 **Which pairs belong together** is data in `profiles.py` (`NATIVE_REQUIRES_WEB`): native 0.1.x works with web `>=0.7.0,<0.8.0`.
 `devkit new` refuses a pair outside it before writing anything; `upgrade` refuses a step that would break it.
 
+With `devkit new --workspace` both layers are generated into the one repository, `OUTPUT_DIR/NAME/repo/`; the native
+layer never gets its own repository or project root, and every command below takes that `repo/` path
+([workspace-standard.md](workspace-standard.md)).
+
 ## Safety of building both layers
 
 With the native layer, `devkit new` builds the web layer and then the native layer in a hidden staging directory next to the

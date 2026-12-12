@@ -16,7 +16,7 @@ The dependency is one-way: this repository declares the template releases it sup
 templates know nothing about it. At devkit 0.8.x: web `>=0.1.0,<0.8.0`, native `>=0.1.0,<0.2.0`, and native 0.1.x pairs
 with web `>=0.7.0,<0.8.0`.
 
-**v0.8:** `devkit doctor`, `devkit new` (with `--dry-run`, `--set`, `--template`,
+**v0.9:** `devkit doctor`, `devkit new` (with `--workspace`, `--dry-run`, `--set`, `--template`,
 `--template-ref`, `--native-*`), `devkit upgrade` (`--layer`), `devkit status`, `devkit native add` and three profiles:
 `web-core`, `full-stack` (web + Zod + REST API + auth + a database you choose) and `native-ios` (full-stack plus a native
 SwiftUI app, a generated typed API client and Keychain storage). See [docs/native-ios.md](docs/native-ios.md).
@@ -34,10 +34,17 @@ uv run devkit new my-app --output-dir .. --dry-run
 uv run devkit new my-app --description "What it does" --output-dir ..
 uv run devkit new scratch --template ../web-core-template --output-dir ..   # development
 uv run devkit upgrade ../my-app --dry-run                 # preview an upgrade of an existing project
+uv run devkit new my-app --workspace --output-dir ~/Developer   # managed layout: the app goes to ~/Developer/my-app/repo
 ```
 
 Examples assume the two repositories are sibling directories; `--output-dir ..` creates the new
 app next to them.
+
+**Project workspaces.** `--workspace` creates `OUTPUT_DIR/NAME/` as a project workspace and generates the application
+into `OUTPUT_DIR/NAME/repo/`, the only Git repository in it; private data, operational state, artifacts and caches go
+in sibling directories (`private/`, `state/`, `artifacts/`, `cache/`) that you create when needed. It is opt-in: without
+it `devkit new` behaves exactly as before. `upgrade`, `status` and `native add` take the `repo/` path. The full standard,
+including artifact lifecycle, cleanup and backup: [docs/workspace-standard.md](docs/workspace-standard.md).
 
 ```text
 ```
@@ -47,7 +54,7 @@ app next to them.
 ```
 .github/workflows/     CI: runs the test suite on pull requests and pushes to main
 Brewfile              macOS prerequisites (checked by `doctor`, installed by you)
-src/devkit/           cli, doctor, generate, upgrade, sources, profiles, validation, errors, gitutil, paths
+src/devkit/           cli, doctor, generate, upgrade, layers, sources, profiles, validation, workspace, errors, gitutil, paths
 tools/                scratch.py (safe cleanup), capture_contract.py (template contract snapshots)
 tests/                unit and safety tests; fixtures/mini_template is a stand-in template; contracts/ holds
                       per-release snapshots of the template's questions
@@ -62,6 +69,9 @@ CHANGELOG.md          release notes for devkit
 - [Architecture](docs/architecture.md): the two-repository boundary, the template contract, Copier
   drawbacks, profiles and features, Next.js configuration review, security posture, corrections.
 - [Usage](docs/usage.md): creating projects, local template development, upgrading, tests.
+- [Agent instruction hierarchy](docs/agent-instructions.md): global, repository and layer instructions, precedence.
+- [Workspace standard](docs/workspace-standard.md): the project workspace layout (`--workspace`), artifact
+  classification and lifecycle, cleanup, backup and recovery. Authoritative for the templates and the wiki.
 - [Publishing](docs/publishing.md): the exact steps to release both repositories.
 - [CI test evidence](docs/ci-evidence.md): the JUnit XML, console record and metadata every CI run uploads,
   and how to retrieve and read them.

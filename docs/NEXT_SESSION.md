@@ -4,6 +4,12 @@ Written at the end of the Zod / feature-composition / release-hardening session 
 that checkpoint. Read this first when resuming maintenance. Paths are relative to a directory that holds
 the repositories side by side (for example `~/Developer`). It contains no credentials or personal data.
 
+**Status update for the workspace release.** devkit `v0.9.0` (`devkit new --workspace`, the managed project-workspace
+layout; `docs/workspace-standard.md`, `docs/agent-instructions.md`), web-core-template `v0.7.2` and native-ios-template
+`v0.1.2` (generated workspace rules) are prepared as local candidates; publication order: web, native, devkit, then the
+wiki. Ranges and snapshots are unchanged. Native iOS (devkit `v0.8.x`, web `v0.7.x`, native `v0.1.x`) and the releases
+below are history; the current state is in the tags and `CHANGELOG.md`.
+
 **Status update for the authentication release.** Template `v0.6.0` (optional `auth`: Better Auth on either database
 provider, a least-privilege runtime role, owner-scoped data, a protected `/api/v1` API; requires `zod`, `rest_api` and a
 `database`) and devkit `v0.7.0` (`auth` option, sticky, range `>=0.1.0,<0.7.0`, `0.6.0.json` snapshot from the tag) are

@@ -85,6 +85,22 @@ alternatives considered: `release-strategy.md`, section 6.
 | Repository creation     | GitHub CLI                                 | Later milestone; `doctor` checks auth          |
 | Continuous integration  | GitHub Actions                             | In generated projects; none for these repos yet |
 | AI development guidance | `AGENTS.md` + `CLAUDE.md`                  | In generated projects and in both repositories |
+| Project workspace       | `devkit new --workspace` (`workspace.py`)  | Opt-in managed layout; standard in `workspace-standard.md` |
+
+## Project workspaces
+
+[`workspace-standard.md`](workspace-standard.md) is the authoritative workspace and artifact-lifecycle standard. Its
+implementation is deliberately small:
+
+- **devkit** owns only path creation: `--workspace` makes `OUTPUT_DIR/NAME/` and generates into `NAME/repo/`
+  (`src/devkit/workspace.py`). Every other command keeps taking the repository root, so upgrades and `native add` work
+  on existing projects in either layout without relocation, and the Copier answers and provenance stay inside the
+  repository. The legacy layout stays the CLI default, so no existing invocation changes behaviour.
+- **The templates** carry the rules in each generated `AGENTS.md` (web, and `ios/AGENTS.md` for the native layer),
+  written to hold in both layouts, so a project created directly with Copier follows the standard. They do not
+  mention devkit (the dependency stays one-way) and assume no personal directory structure.
+- Nothing manages artifacts at run time: no service, database or policy engine, and no unattended deletion.
+  Cleanup reuses `tools/scratch.py` and each project's explicit, scoped procedures.
 
 ## Why Copier, and its drawbacks
 
