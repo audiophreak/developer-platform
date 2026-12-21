@@ -85,6 +85,36 @@ Subdirectories inside `artifacts/` are the project's own choice; keep them few a
 6. Treat filesystem organization as part of planning: a design that adds a script, a report or a state file says
    where its output lives and how long it is kept.
 
+## Producer responsibility and storage limits
+
+Every workflow that creates an artifact owns its lifecycle through final use. Apply this rule when adding or
+changing development tools, builds, tests, CI, release workflows and agent tasks. Include resources in native
+tool stores such as container images and volumes, even when they live outside the project directory.
+
+1. **Define ownership before creation.** For each output class, document its producer, location, consumers,
+   retention or expiry, cleanup method and backup or recovery needs. Set a measurable size, count or age
+   limit for regenerable data. Identify the project and run that created each temporary resource. Use a
+   validated scratch workspace or an inventory of exact resource identities. Do not record secrets.
+2. **Clean up after the last consumer.** Use a reviewed cleanup routine for disposable resources within its
+   approved scope. Run it on success, failure and cancellation. After a crash, reconcile abandoned work at
+   the next start. Check ownership, identity and inactivity again before removal. Release only the owned
+   reference to a shared resource. If ownership or use is uncertain, preserve the resource and report it.
+   Keep required diagnostic evidence. Record cleanup failures without masking the original result.
+3. **Separate historical cleanup.** Existing or unclassified resources require a dry-run inventory with
+   proposed actions, exclusions and reasons, then explicit owner approval before removal. Age, naming
+   patterns or an unused flag alone do not prove ownership. Never use a global prune for project cleanup.
+4. **Verify bounded growth.** For recurring producers, measure usage before, at peak and after cleanup over
+   comparable runs after warm-up. Account for retained growth against the declared limits. Test failure,
+   cancellation and recovery from interruption. A second cleanup pass must be harmless. Verify that active
+   work, user data, persistent state, unrelated projects and protected release assets remain intact.
+5. **Fix accumulation before adding capacity.** Investigate unexpected growth at its source. Demonstrate
+   bounded retention on existing storage before relying on a larger disk, an external volume or a higher
+   quota. If a run would exhaust available space, stop safely and report the shortfall. Document any
+   remaining peak-capacity need separately. The same rules apply wherever the data lives.
+
+This is a design and review requirement. It grants no new deletion authority. Existing project safeguards and
+the owner approvals below still apply.
+
 ## Scripts and logs
 
 - A script that saves output writes timestamped stdout and stderr, preserves the true exit status (a log step must
@@ -99,8 +129,8 @@ Subdirectories inside `artifacts/` are the project's own choice; keep them few a
 
 ## Cleanup, backup and recovery
 
-- **Cleanup is explicit.** Every removal is scoped to a named path inside the workspace, validated before it runs,
-  and recorded (what was removed, when, by whom). Reuse existing tooling (`tools/scratch.py` here). Never run
+- **Cleanup is explicit.** Scope each removal to a validated workspace path, an approved scratch path or an exact
+  tool-managed resource. Validate each target immediately before removal. Record each operation (what was removed, when, by whom). Reuse existing tooling (`tools/scratch.py` here). Never run
   unattended deletion of user files, and never add a background service, database or policy engine to manage
   artifacts.
 - **Safe to remove:** `cache/`, ignored build output inside `repo/`, and logs or reports whose retention has passed
@@ -131,7 +161,7 @@ Supported exceptions, each to be stated in the project's own documentation:
 |---|---|
 | **Enforced** | A program refuses or a test fails without anyone remembering the rule: `devkit new --workspace` (existing destinations of any kind, nesting inside a repository, generated project or workspace, symlinked escapes, unsafe names), Git (siblings outside the repository, ignored tool output inside it), `devkit upgrade` / `native add` (refuse a dirty tree, so a misplaced log in `repo/` blocks them; refuse a workspace path and name `repo/`), the templates' tests (every configuration carries the rules), `ios/scripts/e2e.mjs` (refuses a `PROJECT_ARTIFACTS_DIR` that is not an existing directory; it does not restrict where that directory is), `tools/scratch.py` (removes only what is provably inside its own scratch workspace). |
 | **Inherited instruction** | Carried into every generated `AGENTS.md`, `ios/AGENTS.md` and README (for example: keep configured artifact destinations inside the workspace). Its presence is enforced by template tests; whether it is followed is behavioural. |
-| **Owner review** | The projects root, artifact destinations given to scripts, persistent locations outside a workspace, exceptions, migrations, backups, retention, approval of each cleanup, and the upload safety of reports. |
+| **Owner review** | The projects root, artifact destinations given to scripts, persistent locations outside a workspace, exceptions, migrations, backups, retention, approval of each cleanup scope and any historical removal, and the upload safety of reports. |
 
 There is deliberately no background service, filesystem monitor or policy engine.
 
