@@ -2,6 +2,11 @@
 
 devkit versions are git tags (`vMAJOR.MINOR.PATCH`), independent of template versions.
 
+## Unreleased
+
+- Require interactive local walkthroughs with selectable comparisons, examples and review decisions.
+  This changes review practice only. Generated projects and CLI behavior are unchanged.
+
 ## 0.9.0
 
 A new, additive CLI option, and the repository's preparation for public distribution. No change to profiles,

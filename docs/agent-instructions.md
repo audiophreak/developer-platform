@@ -20,3 +20,10 @@ The reusable rules for how AI-agent instructions are layered in projects built w
 - **Verification after a change:** start a fresh session of each agent and ask it to quote the headings and last line
   of the instructions it loaded; keep instruction files well below Codex's combined size limit (32 KiB by default)
   and end each with a marker line so truncation is visible; make sure no `AGENTS.override.md` shadows a file.
+
+## Walkthroughs across projects
+
+Apply the [interactive walkthrough standard](interactive-walkthroughs.md) to every owner walkthrough.
+Include the requirement in shared agent instructions and project handoffs. Keep project-specific
+examples and launch commands with their project. A platform checkout does not automatically update
+global instructions, independent templates or existing applications.

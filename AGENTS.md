@@ -15,6 +15,10 @@ versions. Generated applications carry their own `AGENTS.md` from their template
 
 ## Working agreement
 
+- Every owner walkthrough must provide an interactive local review following
+  [the walkthrough standard](docs/interactive-walkthroughs.md). Let the reviewer operate the real
+  flow, compare baseline and proposals, and combine every applicable scenario, viewport and theme
+  without a rebuild. Verify the controls before handoff. Screenshots alone do not satisfy review.
 - These rules supplement any global agent instructions (personal or organizational). Where both apply, follow the
   stricter one; nothing here relaxes a broader control unless its owner explicitly approved that.
 - Plan first for anything beyond a trivial fix; wait for approval on architectural decisions.

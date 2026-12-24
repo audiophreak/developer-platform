@@ -70,6 +70,7 @@ CHANGELOG.md          release notes for devkit
   drawbacks, profiles and features, Next.js configuration review, security posture, corrections.
 - [Usage](docs/usage.md): creating projects, local template development, upgrading, tests.
 - [Agent instruction hierarchy](docs/agent-instructions.md): global, repository and layer instructions, precedence.
+- [Interactive walkthroughs](docs/interactive-walkthroughs.md) — required format for design and acceptance reviews across platform projects.
 - [Workspace standard](docs/workspace-standard.md): the project workspace layout (`--workspace`), artifact
   classification and lifecycle, cleanup, backup and recovery. Authoritative for the templates and the wiki.
 - [Publishing](docs/publishing.md): the exact steps to release both repositories.
